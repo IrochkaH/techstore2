@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechStore — Панель администратора</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080F;--bg2:#0D1120;--bg3:#131929;--bg4:#1A2236;
+  --cyan:#0AFFD4;--cyan2:#00C9A7;--cyan-dim:rgba(10,255,212,.1);
+  --amber:#F5A623;--red:#FF4D6A;--green:#22C55E;--purple:#A78BFA;
+  --text:#E4E8F5;--text2:#8A92A8;--text3:#4B5268;
+  --border:rgba(255,255,255,.07);--border2:rgba(10,255,212,.2);
+  --card:#0F1523;--radius:14px;--radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --sidebar-w:230px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:50;padding:1.5rem 0;transition:transform .3s}
+.sidebar-logo{padding:0 1.25rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem}
+.sidebar-logo a{font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;color:var(--cyan);text-decoration:none;display:flex;align-items:center;gap:.5rem}
+.sidebar-logo .badge{background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.3);border-radius:4px;font-size:.6rem;font-family:'DM Mono',monospace;padding:.1rem .4rem;letter-spacing:.04em}
+.nav-section{font-size:.65rem;font-weight:700;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:.75rem 1.25rem .35rem}
+.nav-item{display:flex;align-items:center;gap:.7rem;padding:.6rem 1.25rem;color:var(--text2);font-size:.875rem;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .15s;border-left:2px solid transparent;font-family:inherit}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.nav-item.active{color:var(--cyan);background:var(--cyan-dim);border-left-color:var(--cyan)}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.sidebar-footer{margin-top:auto;padding:1rem 1.25rem;border-top:1px solid var(--border)}
+.sidebar-user{display:flex;align-items:center;gap:.65rem;font-size:.8rem}
+.sidebar-user-avatar{width:30px;height:30px;background:var(--cyan-dim);border:1px solid var(--border2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--cyan)}
+.sidebar-user-name{font-weight:600;color:var(--text);font-family:'DM Mono',monospace;font-size:.78rem}
+.sidebar-user-role{color:var(--cyan);font-size:.65rem}
+.logout-btn{display:flex;align-items:center;gap:.4rem;background:none;border:none;color:var(--text3);font-size:.78rem;cursor:pointer;font-family:inherit;margin-top:.5rem;padding:.25rem 0;transition:color .15s}
+.logout-btn:hover{color:var(--red)}
+
+/* ── Main content ── */
+.main{margin-left:var(--sidebar-w);flex:1;padding:2rem;min-width:0}
+.page{display:none}
+.page.active{display:block}
+.page-header{margin-bottom:2rem}
+.page-header h1{font-family:'Syne',sans-serif;font-weight:800;font-size:1.75rem;letter-spacing:-.02em}
+.page-header p{color:var(--text2);font-size:.9rem;margin-top:.35rem}
+
+/* ── Stats Cards ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.25rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;position:relative;overflow:hidden;transition:border-color .2s}
+.stat-card:hover{border-color:var(--border2)}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:50%;transform:translate(20px,-20px);opacity:.08}
+.stat-card.cyan::before{background:var(--cyan)}
+.stat-card.amber::before{background:var(--amber)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.purple::before{background:var(--purple)}
+.stat-label{font-size:.75rem;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.6rem}
+.stat-value{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;line-height:1}
+.stat-card.cyan .stat-value{color:var(--cyan)}
+.stat-card.amber .stat-value{color:var(--amber)}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.purple .stat-value{color:var(--purple)}
+.stat-sub{font-size:.75rem;color:var(--text3);margin-top:.4rem}
+
+/* ── Dashboard grid ── */
+.dash-grid{display:grid;grid-template-columns:1fr 320px;gap:1.25rem}
+.dash-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem}
+.dash-card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.top-product{display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
+.top-product:last-child{border-bottom:none}
+.top-rank{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--text3);width:20px;text-align:center}
+.top-name{flex:1;font-size:.875rem;font-weight:500}
+.top-sold{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--cyan)}
+
+/* ── Tables ── */
+.table-toolbar{display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.table-toolbar h2{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;margin-right:auto}
+.search-input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.5rem .85rem;color:var(--text);font-family:inherit;font-size:.85rem;outline:none;width:200px;transition:border-color .2s}
+.search-input:focus{border-color:var(--cyan2)}
+.search-input::placeholder{color:var(--text3)}
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.data-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.data-table th{background:var(--bg3);color:var(--text3);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.75rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+.data-table td{padding:.8rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr:hover{background:rgba(255,255,255,.02)}
+.badge{display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:99px;font-size:.72rem;font-weight:600;font-family:'DM Mono',monospace}
+.badge-new{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.25)}
+.badge-paid{background:rgba(10,255,212,.1);color:var(--cyan);border:1px solid var(--border2)}
+.badge-shipped{background:rgba(245,166,35,.1);color:var(--amber);border:1px solid rgba(245,166,35,.25)}
+.badge-completed{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.badge-cancelled{background:rgba(255,77,106,.1);color:var(--red);border:1px solid rgba(255,77,106,.25)}
+.badge-admin{background:rgba(245,166,35,.1);color:var(--amber);border:1px solid rgba(245,166,35,.25)}
+.badge-user{background:var(--cyan-dim);color:var(--cyan);border:1px solid var(--border2)}
+.badge-low{background:rgba(255,77,106,.1);color:var(--red);border:1px solid rgba(255,77,106,.25)}
+.empty-row td{text-align:center;padding:2.5rem;color:var(--text3)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:var(--radius-sm);font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;border:none}
+.btn-primary{background:var(--cyan);color:#07080F}
+.btn-primary:hover{background:#2BFFDF;box-shadow:0 0 20px rgba(10,255,212,.25)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--cyan);background:var(--cyan-dim)}
+.btn-danger{background:rgba(255,77,106,.12);color:var(--red);border:1px solid rgba(255,77,106,.25)}
+.btn-danger:hover{background:rgba(255,77,106,.2)}
+.btn-sm{padding:.3rem .65rem;font-size:.75rem}
+.btn-icon{width:30px;height:30px;padding:0;justify-content:center}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(8px)}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);width:min(520px,95vw);max-height:90vh;overflow-y:auto;padding:1.75rem;position:relative;transform:scale(.95);transition:transform .25s}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem}
+.modal-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.2rem;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:all .15s}
+.modal-close:hover{background:var(--bg3);color:var(--text)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form-group{margin-bottom:1rem}
+.form-group.full{grid-column:1/-1}
+.form-label{display:block;font-size:.78rem;color:var(--text2);margin-bottom:.4rem;font-weight:500}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.6rem .85rem;color:var(--text);font-family:inherit;font-size:.875rem;outline:none;transition:border-color .2s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--cyan2)}
+.form-input::placeholder,.form-textarea::placeholder{color:var(--text3)}
+.form-select option{background:var(--bg3)}
+.form-textarea{resize:vertical;min-height:80px}
+.modal-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+
+/* ── Inventory alert ── */
+.inventory-item{display:flex;align-items:center;gap:1rem;padding:1rem;background:var(--card);border:1px solid rgba(255,77,106,.2);border-radius:var(--radius-sm);margin-bottom:.75rem}
+.inventory-item:hover{border-color:rgba(255,77,106,.4)}
+.inventory-name{flex:1;font-weight:600}
+.inventory-stock{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--red);font-weight:700}
+
+/* ── Toast ── */
+.toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:400;display:flex;flex-direction:column;gap:.5rem}
+.toast{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.65rem 1rem;font-size:.85rem;display:flex;align-items:center;gap:.5rem;min-width:220px;animation:toastIn .25s;box-shadow:var(--shadow)}
+.toast.success{border-color:rgba(10,255,212,.3)}
+.toast.error{border-color:rgba(255,77,106,.3)}
+@keyframes toastIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Status select ── */
+.status-select{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:.78rem;padding:.25rem .5rem;border-radius:6px;outline:none;cursor:pointer}
+
+/* ── Img preview ── */
+.img-preview{width:100%;height:120px;background:var(--bg3);border:1px dashed var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:.8rem;overflow:hidden;margin-top:.4rem}
+.img-preview img{width:100%;height:100%;object-fit:cover}
+
+
+/* ── Login screen ── */
+.login-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center}
+.login-screen.hidden{display:none}
+.login-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem;width:min(400px,95vw);text-align:center}
+.login-box-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;color:var(--cyan);margin-bottom:.25rem}
+.login-box-sub{color:var(--text3);font-size:.85rem;margin-bottom:2rem}
+.login-error{color:var(--red);font-size:.8rem;margin-top:.75rem;min-height:1.2em}
+
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0}
+  .dash-grid{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Login Screen ── -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-box-logo">⚙️ TechStore</div>
+    <div class="login-box-sub">Вход в панель администратора</div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">Email</label>
+      <input class="form-input" type="email" id="ls-email" placeholder="admin@techstore.com" value="admin@techstore.com">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">Пароль</label>
+      <input class="form-input" type="password" id="ls-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:.75rem;font-size:.95rem;margin-top:.5rem" onclick="doAdminLogin()">Войти</button>
+    <div class="login-error" id="ls-error"></div>
+  </div>
+</div>
+
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <a href="/">
+      <span>Tech<span style="color:var(--text)">Store</span></span>
+      <span class="badge">ADMIN</span>
+    </a>
+  </div>
+
+  <div class="nav-section">Обзор</div>
+  <button class="nav-item active" onclick="showPage('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Дашборд
+  </button>
+  <button class="nav-item" onclick="showPage('inventory')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+    Склад <span id="low-stock-badge" style="display:none;background:var(--red);color:#fff;border-radius:99px;font-size:.6rem;padding:.1rem .4rem;margin-left:.3rem"></span>
+  </button>
+
+  <div class="nav-section">Каталог</div>
+  <button class="nav-item" onclick="showPage('products')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+    Товары
+  </button>
+  <button class="nav-item" onclick="showPage('categories')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    Категории
+  </button>
+
+  <div class="nav-section">Продажи</div>
+  <button class="nav-item" onclick="showPage('orders')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    Заказы
+  </button>
+  <button class="nav-item" onclick="showPage('users')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Пользователи
+  </button>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar">A</div>
+      <div>
+        <div class="sidebar-user-name" id="admin-name">admin</div>
+        <div class="sidebar-user-role">Администратор</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Выйти
+    </button>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main">
+
+  <!-- ── Dashboard ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h1>📊 Дашборд</h1>
+      <p>Аналитика и сводная статистика магазина</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card cyan">
+        <div class="stat-label">Выручка</div>
+        <div class="stat-value" id="stat-revenue">—</div>
+        <div class="stat-sub">Всего по заказам</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">Заказов</div>
+        <div class="stat-value" id="stat-orders">—</div>
+        <div class="stat-sub">Всего оформлено</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Пользователей</div>
+        <div class="stat-value" id="stat-users">—</div>
+        <div class="stat-sub">Зарегистрировано</div>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="dash-card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Статистика продаж (заглушка — замените реальными данными)
+        </div>
+        <canvas id="revenue-chart" height="200"></canvas>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Топ-3 товара
+        </div>
+        <div id="top-products-list"><div style="color:var(--text3);font-size:.875rem">Нет данных</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Products ── -->
+  <div class="page" id="page-products">
+    <div class="page-header">
+      <h1>📦 Товары</h1>
+      <p>Управление каталогом товаров</p>
+    </div>
+    <div class="table-toolbar">
+      <h2>Все товары</h2>
+      <input class="search-input" id="prod-search" placeholder="Поиск..." oninput="filterProductsTable()">
+      <button class="btn btn-primary" onclick="openProductModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить товар
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th>ID</th><th>Фото</th><th>Название</th><th>Категория</th>
+          <th>Цена</th><th>Склад</th><th>Действия</th>
+        </tr></thead>
+        <tbody id="products-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Categories ── -->
+  <div class="page" id="page-categories">
+    <div class="page-header">
+      <h1>📁 Категории</h1>
+      <p>Управление категориями товаров</p>
+    </div>
+    <div class="table-toolbar">
+      <h2>Все категории</h2>
+      <button class="btn btn-primary" onclick="openCatModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить категорию
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Название</th><th>Описание</th><th>Действия</th></tr></thead>
+        <tbody id="categories-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Orders ── -->
+  <div class="page" id="page-orders">
+    <div class="page-header">
+      <h1>🛒 Заказы</h1>
+      <p>Управление заказами покупателей</p>
+    </div>
+    <div class="table-toolbar">
+      <h2>Все заказы</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th>ID</th><th>Пользователь</th><th>Сумма</th><th>Статус</th>
+          <th>Дата</th><th>Изменить статус</th>
+        </tr></thead>
+        <tbody id="orders-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Users ── -->
+  <div class="page" id="page-users">
+    <div class="page-header">
+      <h1>👥 Пользователи</h1>
+      <p>Список зарегистрированных пользователей</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Пользователь</th><th>Email</th><th>Роль</th><th>Дата</th></tr></thead>
+        <tbody id="users-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Inventory ── -->
+  <div class="page" id="page-inventory">
+    <div class="page-header">
+      <h1>⚠️ Склад</h1>
+      <p>Товары с низким остатком (менее 5 штук)</p>
+    </div>
+    <div id="inventory-list"></div>
+  </div>
+
+</main>
+
+<!-- ── Product Modal ── -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="prod-modal-title">Добавить товар</div>
+      <button class="modal-close" onclick="closeModal('product-modal')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group full">
+        <label class="form-label">Название товара *</label>
+        <input class="form-input" id="prod-name" placeholder="iPhone 15 Pro">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Цена (₸) *</label>
+        <input class="form-input" type="number" id="prod-price" placeholder="199990" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Количество на складе</label>
+        <input class="form-input" type="number" id="prod-stock" placeholder="0" min="0">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Категория</label>
+        <select class="form-select" id="prod-category">
+          <option value="">Без категории</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">URL изображения</label>
+        <input class="form-input" id="prod-image" placeholder="https://example.com/image.jpg" oninput="previewImage()">
+        <div class="img-preview" id="img-preview"><span>Превью изображения</span></div>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Описание</label>
+        <textarea class="form-textarea" id="prod-desc" placeholder="Описание товара..."></textarea>
+      </div>
+    </div>
+    <input type="hidden" id="prod-edit-id">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('product-modal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Category Modal ── -->
+<div class="modal-overlay" id="cat-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="cat-modal-title">Добавить категорию</div>
+      <button class="modal-close" onclick="closeModal('cat-modal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Название *</label>
+      <input class="form-input" id="cat-name" placeholder="Смартфоны">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Описание</label>
+      <textarea class="form-textarea" id="cat-desc" placeholder="Описание категории..."></textarea>
+    </div>
+    <input type="hidden" id="cat-edit-id">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('cat-modal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+const API='';
+let allProducts=[];
+let revenueChart=null;
+
+// ── Auth guard ────────────────────────────────────────────────────────────────
+function getToken(){return localStorage.getItem('token')}
+function authH(){return{'Authorization':'Bearer '+getToken(),'Content-Type':'application/json'}}
+
+async function checkAdminAuth(){
+  const token=getToken();
+  if(!token){document.getElementById('login-screen').style.display='flex';return false}
+  try{
+    const r=await fetch(API+'/auth/me',{headers:authH()});
+    if(!r.ok){document.getElementById('login-screen').style.display='flex';return false}
+    const u=await r.json();
+    if(u.role!=='admin'){document.getElementById('ls-error').textContent='Нет прав администратора';document.getElementById('login-screen').style.display='flex';return false}
+    document.getElementById('admin-name').textContent=u.username;
+    document.getElementById('login-screen').classList.add('hidden');
+    return true;
+  }catch{document.getElementById('login-screen').style.display='flex';return false}
+}
+
+function logout(){
+  localStorage.removeItem('token');localStorage.removeItem('user');
+  window.location.href='/';
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if(name==='dashboard') loadDashboard();
+  else if(name==='products') loadProducts();
+  else if(name==='categories') loadCategories();
+  else if(name==='orders') loadOrders();
+  else if(name==='users') loadUsers();
+  else if(name==='inventory') loadInventory();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const r=await fetch(API+'/admin/stats',{headers:authH()});
+    const d=await r.json();
+    document.getElementById('stat-revenue').textContent=formatPrice(d.total_revenue)+'₸';
+    document.getElementById('stat-orders').textContent=d.total_orders;
+    document.getElementById('stat-users').textContent=d.total_users;
+
+    // Top products
+    const topEl=document.getElementById('top-products-list');
+    topEl.innerHTML=d.top_products.length?d.top_products.map((p,i)=>`
+      <div class="top-product">
+        <div class="top-rank">${['🥇','🥈','🥉'][i]||i+1}</div>
+        <div class="top-name">${p.name}</div>
+        <div class="top-sold">${p.total_sold} шт.</div>
+      </div>`).join(''):'<div style="color:var(--text3);font-size:.875rem;padding:.5rem 0">Продаж пока нет</div>';
+
+    // Chart — placeholder data
+    if(revenueChart) revenueChart.destroy();
+    const ctx=document.getElementById('revenue-chart').getContext('2d');
+    revenueChart=new Chart(ctx,{
+      type:'line',
+      data:{
+        labels:['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],
+        datasets:[{
+          label:'Выручка',
+          data:[0,0,0,0,0,0,0,0,0,0,0,d.total_revenue],
+          borderColor:'#0AFFD4',
+          backgroundColor:'rgba(10,255,212,.08)',
+          tension:.4,fill:true,pointBackgroundColor:'#0AFFD4',pointRadius:4
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#4B5268'}},
+          y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#4B5268',callback:v=>formatPrice(v)+'₸'}}
+        }
+      }
+    });
+  }catch(e){console.error(e)}
+}
+
+// ── Products ──────────────────────────────────────────────────────────────────
+async function loadProducts(){
+  const tbody=document.getElementById('products-table');
+  tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text3)">Загрузка...</td></tr>`;
+  try{
+    const r=await fetch(API+'/products?limit=100',{headers:authH()});
+    const d=await r.json();
+    allProducts=d.items;
+    renderProductsTable(allProducts);
+  }catch{tbody.innerHTML=`<tr class="empty-row"><td colspan="7">Ошибка загрузки</td></tr>`}
+}
+
+function renderProductsTable(items){
+  const tbody=document.getElementById('products-table');
+  if(!items.length){tbody.innerHTML=`<tr class="empty-row"><td colspan="7">Нет товаров</td></tr>`;return}
+  tbody.innerHTML=items.map(p=>`
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;color:var(--text3);font-size:.75rem">#${p.id}</span></td>
+      <td>${p.image_url?`<img src="${p.image_url}" alt="" style="width:38px;height:38px;border-radius:6px;object-fit:cover" onerror="this.src=''">`:
+        `<div style="width:38px;height:38px;background:var(--bg3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.2rem">📦</div>`}</td>
+      <td><strong style="font-size:.875rem">${p.name}</strong>${p.description?`<br><span style="color:var(--text3);font-size:.75rem">${p.description.slice(0,50)}${p.description.length>50?'…':''}</span>`:''}</td>
+      <td>${p.category?`<span style="color:var(--text2);font-size:.8rem">${p.category.name}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+      <td><strong style="font-family:'DM Mono',monospace">${formatPrice(p.price)} ₸</strong></td>
+      <td><span class="${p.stock<5?'badge badge-cancelled':''}" style="font-family:'DM Mono',monospace;font-size:.8rem">${p.stock} шт.</span></td>
+      <td>
+        <div style="display:flex;gap:.4rem">
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="openProductModal(${p.id})" title="Редактировать">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteProduct(${p.id},'${p.name}')" title="Удалить">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function filterProductsTable(){
+  const q=document.getElementById('prod-search').value.toLowerCase();
+  renderProductsTable(allProducts.filter(p=>p.name.toLowerCase().includes(q)));
+}
+
+async function openProductModal(id=null){
+  const modal=document.getElementById('product-modal');
+  document.getElementById('prod-modal-title').textContent=id?'Редактировать товар':'Добавить товар';
+  document.getElementById('prod-edit-id').value=id||'';
+  document.getElementById('prod-name').value='';
+  document.getElementById('prod-price').value='';
+  document.getElementById('prod-stock').value='';
+  document.getElementById('prod-image').value='';
+  document.getElementById('prod-desc').value='';
+  document.getElementById('img-preview').innerHTML='<span>Превью изображения</span>';
+
+  // Load categories into select
+  const sel=document.getElementById('prod-category');
+  try{
+    const r=await fetch(API+'/categories');
+    const cats=await r.json();
+    sel.innerHTML='<option value="">Без категории</option>'+cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  }catch{}
+
+  if(id){
+    try{
+      const r=await fetch(`${API}/products/${id}`);
+      const p=await r.json();
+      document.getElementById('prod-name').value=p.name;
+      document.getElementById('prod-price').value=p.price;
+      document.getElementById('prod-stock').value=p.stock;
+      document.getElementById('prod-image').value=p.image_url||'';
+      document.getElementById('prod-desc').value=p.description||'';
+      if(p.category_id) sel.value=p.category_id;
+      if(p.image_url) document.getElementById('img-preview').innerHTML=`<img src="${p.image_url}" alt="">`;
+    }catch{}
+  }
+
+  modal.classList.add('open');
+}
+
+function previewImage(){
+  const url=document.getElementById('prod-image').value;
+  const prev=document.getElementById('img-preview');
+  if(url) prev.innerHTML=`<img src="${url}" alt="" onerror="this.parentElement.innerHTML='<span>Ошибка загрузки</span>'">`;
+  else prev.innerHTML='<span>Превью изображения</span>';
+}
+
+async function saveProduct(){
+  const id=document.getElementById('prod-edit-id').value;
+  const body={
+    name:document.getElementById('prod-name').value.trim(),
+    price:parseFloat(document.getElementById('prod-price').value),
+    stock:parseInt(document.getElementById('prod-stock').value)||0,
+    image_url:document.getElementById('prod-image').value.trim()||null,
+    description:document.getElementById('prod-desc').value.trim()||null,
+    category_id:document.getElementById('prod-category').value||null,
+  };
+  if(body.category_id) body.category_id=parseInt(body.category_id);
+
+  if(!body.name){toast('Введите название товара','error');return}
+  if(isNaN(body.price)||body.price<0){toast('Укажите корректную цену','error');return}
+
+  try{
+    const url=id?`${API}/products/${id}`:`${API}/products`;
+    const method=id?'PATCH':'POST';
+    const r=await fetch(url,{method,headers:authH(),body:JSON.stringify(body)});
+    if(r.ok){
+      toast(id?'Товар обновлён ✓':'Товар добавлен ✓','success');
+      closeModal('product-modal');loadProducts();
+    }else{const e=await r.json();toast(e.detail||'Ошибка','error')}
+  }catch{toast('Ошибка сети','error')}
+}
+
+async function deleteProduct(id,name){
+  if(!confirm(`Удалить товар "${name}"?`)) return;
+  try{
+    const r=await fetch(`${API}/products/${id}`,{method:'DELETE',headers:authH()});
+    if(r.ok){toast('Товар удалён','success');loadProducts();}
+    else toast('Ошибка удаления','error');
+  }catch{toast('Ошибка сети','error')}
+}
+
+// ── Categories ────────────────────────────────────────────────────────────────
+async function loadCategories(){
+  const tbody=document.getElementById('categories-table');
+  tbody.innerHTML=`<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text3)">Загрузка...</td></tr>`;
+  try{
+    const r=await fetch(API+'/categories');
+    const cats=await r.json();
+    if(!cats.length){tbody.innerHTML=`<tr class="empty-row"><td colspan="4">Нет категорий</td></tr>`;return}
+    tbody.innerHTML=cats.map(c=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;color:var(--text3);font-size:.75rem">#${c.id}</span></td>
+        <td><strong>${c.name}</strong></td>
+        <td style="color:var(--text2);font-size:.85rem">${c.description||'—'}</td>
+        <td>
+          <div style="display:flex;gap:.4rem">
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="openCatModal(${c.id},'${c.name.replace(/'/g,"\\'")}','${(c.description||'').replace(/'/g,"\\'")}')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCategory(${c.id},'${c.name.replace(/'/g,"\\'")}')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }catch{tbody.innerHTML=`<tr class="empty-row"><td colspan="4">Ошибка загрузки</td></tr>`}
+}
+
+function openCatModal(id=null,name='',desc=''){
+  document.getElementById('cat-modal-title').textContent=id?'Редактировать категорию':'Добавить категорию';
+  document.getElementById('cat-edit-id').value=id||'';
+  document.getElementById('cat-name').value=name;
+  document.getElementById('cat-desc').value=desc;
+  document.getElementById('cat-modal').classList.add('open');
+}
+
+async function saveCategory(){
+  const id=document.getElementById('cat-edit-id').value;
+  const body={name:document.getElementById('cat-name').value.trim(),description:document.getElementById('cat-desc').value.trim()||null};
+  if(!body.name){toast('Введите название категории','error');return}
+  try{
+    const url=id?`${API}/categories/${id}`:`${API}/categories`;
+    const method=id?'PUT':'POST';
+    const r=await fetch(url,{method,headers:authH(),body:JSON.stringify(body)});
+    if(r.ok){toast(id?'Категория обновлена ✓':'Категория добавлена ✓','success');closeModal('cat-modal');loadCategories();}
+    else{const e=await r.json();toast(e.detail||'Ошибка','error')}
+  }catch{toast('Ошибка сети','error')}
+}
+
+async function deleteCategory(id,name){
+  if(!confirm(`Удалить категорию "${name}"?`)) return;
+  try{
+    const r=await fetch(`${API}/categories/${id}`,{method:'DELETE',headers:authH()});
+    if(r.ok){toast('Категория удалена','success');loadCategories();}
+    else toast('Ошибка удаления','error');
+  }catch{}
+}
+
+// ── Orders ────────────────────────────────────────────────────────────────────
+const STATUS_LABELS={new:'Новый',paid:'Оплачен',shipped:'Отправлен',completed:'Завершён',cancelled:'Отменён'};
+const STATUSES=['new','paid','shipped','completed','cancelled'];
+
+async function loadOrders(){
+  const tbody=document.getElementById('orders-table');
+  tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text3)">Загрузка...</td></tr>`;
+  try{
+    const r=await fetch(API+'/admin/orders',{headers:authH()});
+    const orders=await r.json();
+    if(!orders.length){tbody.innerHTML=`<tr class="empty-row"><td colspan="6">Нет заказов</td></tr>`;return}
+    tbody.innerHTML=orders.map(o=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;color:var(--text3);font-size:.75rem">#${o.id}</span></td>
+        <td style="font-size:.85rem">User #${o.user_id||'—'}</td>
+        <td><strong style="font-family:'DM Mono',monospace">${formatPrice(o.total_price)} ₸</strong></td>
+        <td><span class="badge badge-${o.status}">${STATUS_LABELS[o.status]||o.status}</span></td>
+        <td style="font-size:.8rem;color:var(--text2)">${new Date(o.created_at).toLocaleDateString('ru-RU')}</td>
+        <td>
+          <select class="status-select" onchange="updateOrderStatus(${o.id},this.value)">
+            ${STATUSES.map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${STATUS_LABELS[s]}</option>`).join('')}
+          </select>
+        </td>
+      </tr>`).join('');
+  }catch{tbody.innerHTML=`<tr class="empty-row"><td colspan="6">Ошибка загрузки</td></tr>`}
+}
+
+async function updateOrderStatus(id,status){
+  try{
+    const r=await fetch(`${API}/orders/${id}/status`,{method:'PATCH',headers:authH(),body:JSON.stringify({status})});
+    if(r.ok) toast('Статус обновлён ✓','success');
+    else toast('Ошибка обновления','error');
+  }catch{}
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+async function loadUsers(){
+  const tbody=document.getElementById('users-table');
+  tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text3)">Загрузка...</td></tr>`;
+  try{
+    const r=await fetch(API+'/admin/users',{headers:authH()});
+    const users=await r.json();
+    tbody.innerHTML=users.map(u=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;color:var(--text3);font-size:.75rem">#${u.id}</span></td>
+        <td><strong style="font-size:.875rem">${u.username}</strong></td>
+        <td style="font-size:.85rem;color:var(--text2)">${u.email}</td>
+        <td><span class="badge badge-${u.role}">${u.role==='admin'?'Администратор':'Пользователь'}</span></td>
+        <td style="font-size:.8rem;color:var(--text2)">${new Date(u.created_at).toLocaleDateString('ru-RU')}</td>
+      </tr>`).join('');
+  }catch{tbody.innerHTML=`<tr class="empty-row"><td colspan="5">Ошибка загрузки</td></tr>`}
+}
+
+// ── Inventory ─────────────────────────────────────────────────────────────────
+async function loadInventory(){
+  const list=document.getElementById('inventory-list');
+  list.innerHTML='<div style="color:var(--text3);font-size:.875rem">Загрузка...</div>';
+  try{
+    const r=await fetch(API+'/admin/inventory',{headers:authH()});
+    const items=await r.json();
+    const badge=document.getElementById('low-stock-badge');
+    if(items.length){
+      badge.style.display='inline';badge.textContent=items.length;
+      list.innerHTML=items.map(p=>`
+        <div class="inventory-item">
+          ${p.image_url?`<img src="${p.image_url}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px">`:
+            `<div style="width:48px;height:48px;background:var(--bg3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.5rem">📦</div>`}
+          <div class="inventory-name">
+            ${p.name}
+            ${p.category?`<div style="font-size:.75rem;color:var(--text3)">${p.category.name}</div>`:''}
+          </div>
+          <div>
+            <div class="inventory-stock">${p.stock} шт.</div>
+            <div style="font-size:.72rem;color:var(--text3)">на складе</div>
+          </div>
+          <div style="font-family:'DM Mono',monospace;font-size:.9rem;color:var(--text2)">${formatPrice(p.price)} ₸</div>
+          <button class="btn btn-ghost btn-sm" onclick="openProductModal(${p.id})">Пополнить</button>
+        </div>`).join('');
+    }else{
+      badge.style.display='none';
+      list.innerHTML='<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:3rem;text-align:center;color:var(--text3)">✅ Все товары в достаточном количестве</div>';
+    }
+  }catch{list.innerHTML='<div style="color:var(--red)">Ошибка загрузки</div>'}
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function formatPrice(n){return Math.round(n).toLocaleString('ru-RU')}
+
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span style="color:${type==='success'?'var(--cyan)':'var(--red)'}">${type==='success'?'✓':'✕'}</span> ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(110%)';el.style.transition='all .3s';setTimeout(()=>el.remove(),300)},3000);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));
+});
+
+
+// ── Admin Login ───────────────────────────────────────────────────────────────
+async function doAdminLogin(){
+  const email=document.getElementById('ls-email').value;
+  const password=document.getElementById('ls-password').value;
+  const errEl=document.getElementById('ls-error');
+  errEl.textContent='';
+  try{
+    const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const data=await r.json();
+    if(!r.ok){errEl.textContent=data.detail||'Неверный email или пароль';return}
+    localStorage.setItem('token',data.access_token);
+    const r2=await fetch(API+'/auth/me',{headers:{'Authorization':'Bearer '+data.access_token}});
+    const u=await r2.json();
+    if(u.role!=='admin'){localStorage.removeItem('token');errEl.textContent='Нет прав администратора';return}
+    localStorage.setItem('user',JSON.stringify(u));
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('admin-name').textContent=u.username;
+    loadDashboard();
+    fetch(API+'/admin/inventory',{headers:authH()}).then(r=>r.json()).then(items=>{
+      const b=document.getElementById('low-stock-badge');
+      if(items.length){b.style.display='inline';b.textContent=items.length}
+    }).catch(()=>{});
+  }catch{errEl.textContent='Ошибка подключения к серверу'}
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+checkAdminAuth().then(ok=>{
+  if(!ok) return;
+  loadDashboard();
+  fetch(API+'/admin/inventory',{headers:authH()}).then(r=>r.json()).then(items=>{
+    const b=document.getElementById('low-stock-badge');
+    if(items.length){b.style.display='inline';b.textContent=items.length}
+  }).catch(()=>{});
+});
+</script>
+</body>
+</html>
